@@ -1,11 +1,14 @@
 package com.myweb.backend.utils;
 
+import com.myweb.backend.config.JwtProperties;
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.JwtBuilder;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.SignatureAlgorithm;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
+import javax.annotation.PostConstruct;
 import javax.crypto.SecretKey;
 import javax.crypto.spec.SecretKeySpec;
 import java.util.Base64;
@@ -14,8 +17,18 @@ import java.util.UUID;
 
 @Component
 public class JwtUtil {
-    public static final long JWT_TTL = 60 * 60 * 1000L * 24 * 14;  // 有效期14天
-    public static final String JWT_KEY = "asdhiuh2b312udsbfusdgbfsbfdiuqwwabhgeuydqwweqgfhgjk567";
+
+    @Autowired
+    private JwtProperties jwtProperties;
+
+    private static String JWT_KEY;
+    private static Long JWT_TTL;
+
+    @PostConstruct
+    public void init() {
+        JWT_KEY = jwtProperties.getSecret();
+        JWT_TTL = jwtProperties.getTtl();
+    }
 
     public static String getUUID() {
         return UUID.randomUUID().toString().replaceAll("-", "");
@@ -32,7 +45,7 @@ public class JwtUtil {
         long nowMillis = System.currentTimeMillis();
         Date now = new Date(nowMillis);
         if (ttlMillis == null) {
-            ttlMillis = JwtUtil.JWT_TTL;
+            ttlMillis = JWT_TTL;
         }
 
         long expMillis = nowMillis + ttlMillis;
@@ -47,7 +60,7 @@ public class JwtUtil {
     }
 
     public static SecretKey generalKey() {
-        byte[] encodeKey = Base64.getDecoder().decode(JwtUtil.JWT_KEY);
+        byte[] encodeKey = Base64.getDecoder().decode(JWT_KEY);
         return new SecretKeySpec(encodeKey, 0, encodeKey.length, "HmacSHA256");
     }
 
@@ -60,4 +73,3 @@ public class JwtUtil {
                 .getBody();
     }
 }
-

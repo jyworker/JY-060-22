@@ -1,0 +1,13 @@
+**/target
+**/logs
+**/.git
+**/.gitignore
+**/README.md
+**/docker
+**/*.md
+**/test
+**/.idea
+**/.vscode
+**/*.iml
+**/mvnw.cmd
+.mvn/wrapper/maven-wrapper.jar

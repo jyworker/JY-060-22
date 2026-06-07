@@ -1,47 +1,52 @@
 package com.myweb.backend.utils;
 
 import com.aliyun.oss.*;
+import com.myweb.backend.config.OssProperties;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Component;
 import org.springframework.web.multipart.MultipartFile;
 
+import javax.annotation.PostConstruct;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.net.URL;
 import java.text.SimpleDateFormat;
 import java.util.Date;
 
+@Component
 public class Oss {
 
+    @Autowired
+    private OssProperties ossProperties;
+
+    private static String ENDPOINT;
+    private static String ACCESS_KEY_ID;
+    private static String ACCESS_KEY_SECRET;
+    private static String BUCKET_NAME;
+
+    @PostConstruct
+    public void init() {
+        ENDPOINT = ossProperties.getEndpoint();
+        ACCESS_KEY_ID = ossProperties.getAccessKeyId();
+        ACCESS_KEY_SECRET = ossProperties.getAccessKeySecret();
+        BUCKET_NAME = ossProperties.getBucketName();
+    }
+
     public static String getFileUrl(MultipartFile fileupload) throws OSSException, ClientException, IOException {
-        // 获取文件后缀名
-        String suffix =getSuffix(fileupload);
-        // 填自己的帐号信息
-        String endpoint = "oss-cn-nanjing.aliyuncs.com";
-        String accessKeyId = "PLACEHOLDER_AK_ID";
-        String accessKeySecret = "PLACEHOLDER_AK_SECRET";
-        // 创建OSSClient实例
-        OSSClient ossClient = new OSSClient(endpoint, accessKeyId, accessKeySecret);
-        // 文件桶
-        String bucketName = "workimages-ly";
-        // 文件名格式
+        String suffix = getSuffix(fileupload);
+        OSSClient ossClient = new OSSClient(ENDPOINT, ACCESS_KEY_ID, ACCESS_KEY_SECRET);
         SimpleDateFormat sdf = new SimpleDateFormat("yyyyMMddhhmmss");
-        // 该桶中的文件key
-        String dateString = sdf.format(new Date()) + "."+suffix; // 20180322010634.jpg
-        // 上传文件
-        ossClient.putObject(bucketName, dateString, new ByteArrayInputStream(fileupload.getBytes()));
-        // 设置URL过期时间为100年，默认这里是int型，转换为long型即可
-
-
-        Date expiration = new Date(new Date().getTime() + 3600l * 1000 * 24 * 365 * 100);
-        // 生成URL
-        URL url = ossClient.generatePresignedUrl(bucketName, dateString, expiration);
+        String dateString = sdf.format(new Date()) + "." + suffix;
+        ossClient.putObject(BUCKET_NAME, dateString, new ByteArrayInputStream(fileupload.getBytes()));
+        Date expiration = new Date(new Date().getTime() + 3600L * 1000 * 24 * 365 * 100);
+        URL url = ossClient.generatePresignedUrl(BUCKET_NAME, dateString, expiration);
+        ossClient.shutdown();
         return url.toString();
     }
 
-    // 获取文 MultipartFile 文件后缀名工具
-    public static String getSuffix(MultipartFile fileupload){
+    public static String getSuffix(MultipartFile fileupload) {
         String originalFilename = fileupload.getOriginalFilename();
         String suffix = originalFilename.substring(originalFilename.lastIndexOf(".") + 1);
-        System.out.println(suffix);
         return suffix;
     }
 
